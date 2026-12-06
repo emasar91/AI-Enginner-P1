@@ -27,6 +27,7 @@ class GeminiProvider(LLMProvider):
         config = types.GenerateContentConfig(
             system_instruction=system_prompt or None,
             temperature=0.0,
+            max_output_tokens=int(os.getenv("LLM_MAX_TOKENS", "250")),
         )
 
         start = time.perf_counter()

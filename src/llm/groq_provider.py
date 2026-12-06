@@ -33,6 +33,7 @@ class GroqProvider(LLMProvider):
             model=active_model,
             messages=messages,
             temperature=0.0,
+            max_tokens=int(os.getenv("LLM_MAX_TOKENS", "250")),
         )
         latency = time.perf_counter() - start
 
