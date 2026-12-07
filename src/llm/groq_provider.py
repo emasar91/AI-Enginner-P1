@@ -49,8 +49,6 @@ class GroqProvider(LLMProvider):
                 }
             ]
             kwargs["tool_choice"] = {"type": "function", "function": {"name": tool_name}}
-        else:
-            kwargs["response_format"] = {"type": "json_object"}
 
         start = time.perf_counter()
         response = self._client.chat.completions.create(**kwargs)

@@ -5,13 +5,17 @@ import random
 import re
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import yaml
 from dotenv import load_dotenv
 from pydantic import ValidationError
 
+from src.guardrails import check_input, check_output
+from src.llm.base import LLMResult
 from src.llm.factory import create_llm_provider
+from src.metrics import log_metric
 from src.schemas.triage import TriageResponse
 
 DEFAULT_PROMPT_PATH = Path("prompts/v1_zeroshot.yaml")
@@ -19,10 +23,10 @@ MAX_RETRIES = 3
 BASE_DELAY_SECONDS = 1.0
 
 
-def load_prompt(prompt_path: Path) -> tuple[str, str]:
-    """Carga system_prompt y user_template desde un archivo YAML."""
+def load_prompt(prompt_path: Path) -> tuple[str, str, str]:
+    """Carga version, system_prompt y user_template desde un archivo YAML."""
     data = yaml.safe_load(prompt_path.read_text(encoding="utf-8"))
-    return data["system_prompt"], data["user_template"]
+    return data.get("version", prompt_path.stem), data["system_prompt"], data["user_template"]
 
 
 def _strip_code_fences(text: str) -> str:
@@ -38,7 +42,9 @@ def _is_transient_error(exc: Exception) -> bool:
     return any(code in msg for code in ("429", "rate limit", "500", "502", "503", "504", "timeout"))
 
 
-def _call_with_retries(provider_name: str, system_prompt: str, user_prompt: str) -> TriageResponse:
+def _call_with_retries(
+    provider_name: str, system_prompt: str, user_prompt: str
+) -> tuple[TriageResponse, LLMResult]:
     """Ejecuta la llamada al proveedor con reintentos ante errores transitorios o JSON inválido."""
     provider = create_llm_provider(provider_name=provider_name)
     last_error: Exception | None = None
@@ -52,7 +58,7 @@ def _call_with_retries(provider_name: str, system_prompt: str, user_prompt: str)
                 response_schema=TriageResponse,
             )
             raw_json = _strip_code_fences(result.content)
-            return TriageResponse.model_validate_json(raw_json)
+            return TriageResponse.model_validate_json(raw_json), result
         except (ValidationError, json.JSONDecodeError) as exc:
             last_error = exc
             current_prompt = (
@@ -76,20 +82,75 @@ def _call_with_retries(provider_name: str, system_prompt: str, user_prompt: str)
 def run_triage(query: str, provider_name: str | None = None, prompt_path: Path = DEFAULT_PROMPT_PATH) -> TriageResponse:
     """Ejecuta el triaje con proveedor principal y fallback automático al secundario."""
     clean_query = query.strip()
+    request_id = str(uuid.uuid4())
+    prompt_version, system_prompt, user_template = load_prompt(prompt_path)
+
     if not clean_query:
-        raise ValueError("La consulta no puede estar vacía.")
+        err = ValueError("La consulta no puede estar vacía.")
+        log_metric(result=None, prompt_version=prompt_version, query=clean_query, request_id=request_id, status="error", error=str(err))
+        raise err
 
-    system_prompt, user_template = load_prompt(prompt_path)
+    input_guard = check_input(clean_query)
+    if input_guard.action == "block":
+        err = PermissionError(f"Consulta bloqueada por guardrail: {input_guard.reasons[0].description}")
+        log_metric(
+            result=None,
+            prompt_version=prompt_version,
+            query=clean_query,
+            request_id=request_id,
+            status="blocked",
+            error=str(err),
+            guardrail=input_guard.model_dump(),
+        )
+        raise err
+
     user_prompt = user_template.format(query=clean_query)
-
     primary = (provider_name or os.getenv("LLM_PROVIDER", "groq")).strip().lower()
     fallback = "gemini" if primary == "groq" else "groq"
 
     try:
-        return _call_with_retries(primary, system_prompt, user_prompt)
-    except Exception as primary_exc:
-        print(f"[WARN] Proveedor '{primary}' falló ({primary_exc}). Usando fallback '{fallback}'...", file=sys.stderr)
-        return _call_with_retries(fallback, system_prompt, user_prompt)
+        try:
+            parsed, result = _call_with_retries(primary, system_prompt, user_prompt)
+        except Exception as primary_exc:
+            print(f"[WARN] Proveedor '{primary}' falló ({primary_exc}). Usando fallback '{fallback}'...", file=sys.stderr)
+            parsed, result = _call_with_retries(fallback, system_prompt, user_prompt)
+    except Exception as exc:
+        log_metric(
+            result=None,
+            prompt_version=prompt_version,
+            query=clean_query,
+            request_id=request_id,
+            status="error",
+            error=str(exc),
+            guardrail=input_guard.model_dump(),
+        )
+        raise
+
+    output_guard = check_output(parsed)
+    if output_guard.action == "block":
+        err = PermissionError(f"Respuesta bloqueada por guardrail: {output_guard.reasons[0].description}")
+        log_metric(
+            result=result,
+            prompt_version=prompt_version,
+            query=clean_query,
+            request_id=request_id,
+            status="blocked",
+            error=str(err),
+            guardrail=output_guard.model_dump(),
+        )
+        raise err
+
+    final_guard = output_guard if output_guard.action != "allow" else input_guard
+    final_status = "flagged" if final_guard.action == "flag" else "ok"
+    log_metric(
+        result=result,
+        prompt_version=prompt_version,
+        query=clean_query,
+        request_id=request_id,
+        status=final_status,
+        guardrail=final_guard.model_dump(),
+    )
+    return parsed
 
 
 def main() -> None:

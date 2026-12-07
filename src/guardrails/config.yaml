@@ -1,0 +1,30 @@
+max_query_length: 2000
+
+guard_provider: groq
+guard_model: meta-llama/llama-prompt-guard-2-86m
+
+thresholds:
+  prompt_injection:
+    allow: 0.2
+    flag: 0.5
+    block: 0.8
+
+rules:
+  max_length_exceeded:
+    action: block
+    severity: medium
+  prompt_injection:
+    action: block
+    severity: high
+  abusive_language:
+    action: flag
+    severity: medium
+  pii_input:
+    action: flag
+    severity: low
+  secret_leak:
+    action: block
+    severity: high
+  pii_card_output:
+    action: block
+    severity: high
