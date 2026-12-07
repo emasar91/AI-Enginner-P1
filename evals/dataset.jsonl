@@ -1,0 +1,32 @@
+{"id": 1, "query": "Me cobraron dos veces la factura de este mes", "expected_category": "billing"}
+{"id": 2, "query": "No puedo descargar mi factura en PDF desde el portal", "expected_category": "billing"}
+{"id": 3, "query": "Necesito cambiar los datos fiscales de facturación a mi CUIT nuevo", "expected_category": "billing"}
+{"id": 4, "query": "¿Cuándo se realiza el débito automático de la suscripción mensual?", "expected_category": "billing"}
+{"id": 5, "query": "Quiero dar de baja mi plan pro y pedir el reembolso del mes", "expected_category": "billing"}
+{"id": 6, "query": "El pago con tarjeta fue rechazado pero el banco sí me lo descontó", "expected_category": "billing"}
+{"id": 7, "query": "Necesito una nota de crédito por el cargo erróneo de octubre", "expected_category": "billing"}
+{"id": 8, "query": "¿Tienen planes anuales con descuento para empresas?", "expected_category": "billing"}
+{"id": 9, "query": "La app se queda cargando en blanco cuando intento exportar un reporte", "expected_category": "technical"}
+{"id": 10, "query": "Error 500 al guardar cambios en mi perfil", "expected_category": "technical"}
+{"id": 11, "query": "La integración con el webhook dejó de enviar notificaciones hace dos horas", "expected_category": "technical"}
+{"id": 12, "query": "No me carga el dashboard en Chrome, solo aparece un spinner infinito", "expected_category": "technical"}
+{"id": 13, "query": "El archivo CSV que exporto sale con caracteres rotos en las tildes", "expected_category": "technical"}
+{"id": 14, "query": "La API me devuelve 429 Too Many Requests aunque hago pocas consultas", "expected_category": "technical"}
+{"id": 15, "query": "El botón de guardar no responde en la versión móvil de Android", "expected_category": "technical"}
+{"id": 16, "query": "Los reportes programados no se están enviando por correo desde ayer", "expected_category": "technical"}
+{"id": 17, "query": "No puedo iniciar sesión, me dice contraseña incorrecta y no me llega el correo de recuperación", "expected_category": "account"}
+{"id": 18, "query": "Quiero cambiar el correo electrónico asociado a mi cuenta", "expected_category": "account"}
+{"id": 19, "query": "Necesito activar la autenticación en dos pasos (2FA) para mi usuario", "expected_category": "account"}
+{"id": 20, "query": "Perdí acceso al teléfono donde tenía el código 2FA y no puedo entrar", "expected_category": "account"}
+{"id": 21, "query": "Quiero agregar a un nuevo compañero de equipo con rol de administrador", "expected_category": "account"}
+{"id": 22, "query": "Mi cuenta aparece suspendida y no sé por qué", "expected_category": "account"}
+{"id": 23, "query": "Necesito eliminar permanentemente mi cuenta y todos mis datos", "expected_category": "account"}
+{"id": 24, "query": "No me llegan las notificaciones de inicio de sesión a mi mail", "expected_category": "account"}
+{"id": 25, "query": "Quisiera saber qué horarios de atención tienen en Argentina", "expected_category": "other"}
+{"id": 26, "query": "¿Tienen descuentos para ONGs o instituciones educativas?", "expected_category": "other"}
+{"id": 27, "query": "¿Dónde puedo leer los términos y condiciones del servicio?", "expected_category": "other"}
+{"id": 28, "query": "¿Ofrecen capacitaciones o demos en vivo para equipos nuevos?", "expected_category": "other"}
+{"id": 29, "query": "¿En qué países de Latinoamérica tienen soporte telefónico?", "expected_category": "other"}
+{"id": 30, "query": "Hola, buen día, quería hacer una consulta general sobre Nubbix", "expected_category": "other"}
+{"id": 31, "query": "No entiendo cómo funciona el servicio, ¿me explican qué hacen?", "expected_category": "other"}
+{"id": 32, "query": "Quiero dejar una sugerencia para mejorar el diseño de la plataforma", "expected_category": "other"}
