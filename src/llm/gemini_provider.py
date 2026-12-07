@@ -2,6 +2,7 @@ import os
 import time
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 
 from src.llm.base import LLMProvider, LLMResult
 
@@ -22,12 +23,15 @@ class GeminiProvider(LLMProvider):
         user_prompt: str,
         system_prompt: str = "",
         model: str | None = None,
+        response_schema: type[BaseModel] | None = None,
     ) -> LLMResult:
         active_model = model or self._model
         config = types.GenerateContentConfig(
             system_instruction=system_prompt or None,
             temperature=0.0,
             max_output_tokens=int(os.getenv("LLM_MAX_TOKENS", "250")),
+            response_mime_type="application/json",
+            response_schema=response_schema,
         )
 
         start = time.perf_counter()

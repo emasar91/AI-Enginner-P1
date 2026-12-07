@@ -45,7 +45,11 @@ def _call_with_retries(provider_name: str, system_prompt: str, user_prompt: str)
 
     for attempt in range(1, MAX_RETRIES + 1):
         try:
-            result = provider.generate(user_prompt=user_prompt, system_prompt=system_prompt)
+            result = provider.generate(
+                user_prompt=user_prompt,
+                system_prompt=system_prompt,
+                response_schema=TriageResponse,
+            )
             raw_json = _strip_code_fences(result.content)
             return TriageResponse.model_validate_json(raw_json)
         except (ValidationError, json.JSONDecodeError) as exc:

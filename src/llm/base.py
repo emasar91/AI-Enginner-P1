@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from pydantic import BaseModel
+
 
 @dataclass(frozen=True)
 class LLMResult:
@@ -23,6 +25,7 @@ class LLMProvider(ABC):
         user_prompt: str,
         system_prompt: str = "",
         model: str | None = None,
+        response_schema: type[BaseModel] | None = None,
     ) -> LLMResult:
         """Genera una respuesta a partir del prompt del usuario y, opcionalmente, system_prompt y modelo."""
         raise NotImplementedError
