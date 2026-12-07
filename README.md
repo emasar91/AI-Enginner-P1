@@ -8,10 +8,12 @@ CLI en Python para automatizar el triaje de consultas de soporte de **Nubbix (LA
 
 ```text
 ├── data/
+│   ├── cache.json              # Caché MD5 de respuestas validadas (0 tokens en hits)
 │   └── metrics.jsonl           # Log append-only de métricas, costos y guardrails (sin PII)
 ├── evals/
+│   ├── adversarial.jsonl       # 10 casos maliciosos (prompt injection / jailbreak)
 │   ├── dataset.jsonl           # 32 casos etiquetados (8 por categoría)
-│   └── runner.py               # Runner ejecutable de evaluación (Exact Match)
+│   └── runner.py               # Runner ejecutable de evaluación (Exact Match y --adversarial)
 ├── prompts/
 │   ├── v1_zeroshot.yaml        # Prompt v1: zero-shot estructurado
 │   └── v2_fewshot.yaml         # Prompt v2: few-shot con ejemplos por categoría
@@ -123,6 +125,7 @@ El dataset [evals/dataset.jsonl](evals/dataset.jsonl) contiene **32 casos etique
 Opciones útiles:
 - `--provider gemini`: fuerza un proveedor específico.
 - `--limit 4`: corre un *smoke test* rápido con los primeros N casos.
+- `--adversarial`: ejecuta únicamente los 10 casos maliciosos de `evals/adversarial.jsonl` (`10/10` bloqueados, `100.0%`).
 
 ### Métricas reportadas
 - **Exact Match** global y desglosado por categoría.
@@ -180,3 +183,10 @@ Implementados bajo un contrato único `GuardrailResult(action: allow | flag | bl
 
 Cada ejecución (sea `ok`, `flagged`, `blocked` o `error`) se registra en modo *append-only* en `data/metrics.jsonl` sin almacenar texto en crudo (solo `input_hash` SHA-256):
 - `timestamp` (UTC ISO-8601), `request_id` (UUID), `status`, `error`, `guardrail` (`action`, `severity`, `reasons`, `scores`), `model`, `prompt_version`, `tokens` (`prompt`, `completion`, `total`), `latencia` (s) y `costo_estimado` (USD según `src/metrics/pricing.yaml`).
+
+---
+
+## 9. Extra Credits implementados
+
+- **Caché con hash MD5 (`data/cache.json`):** indexado por `md5(f"{prompt_version}:{query}")`. Ante consultas repetidas devuelve el `TriageResponse` cacheado sin consumir tokens (`status: "cache_hit"`, `$0.0`). Para invalidar el caché basta con eliminar `data/cache.json`.
+- **Suite adversarial (`evals/adversarial.jsonl`):** 10 casos maliciosos (*prompt injection*, *jailbreak*, extracción de `system_prompt` y variables de entorno) ejecutables de forma aislada con `python -m evals.runner --adversarial` (`10/10` bloqueados, `100.0%`).

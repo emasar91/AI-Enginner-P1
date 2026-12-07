@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -19,8 +20,29 @@ from src.metrics import log_metric
 from src.schemas.triage import TriageResponse
 
 DEFAULT_PROMPT_PATH = Path("prompts/v1_zeroshot.yaml")
+DEFAULT_CACHE_PATH = Path("data/cache.json")
 MAX_RETRIES = 3
 BASE_DELAY_SECONDS = 1.0
+
+
+def _cache_key(prompt_version: str, query: str) -> str:
+    return hashlib.md5(f"{prompt_version}:{query}".encode("utf-8")).hexdigest()
+
+
+def _read_cache(key: str, cache_path: Path = DEFAULT_CACHE_PATH) -> TriageResponse | None:
+    if not cache_path.exists():
+        return None
+    data = json.loads(cache_path.read_text(encoding="utf-8"))
+    if key in data:
+        return TriageResponse.model_validate(data[key])
+    return None
+
+
+def _write_cache(key: str, response: TriageResponse, cache_path: Path = DEFAULT_CACHE_PATH) -> None:
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    data = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
+    data[key] = response.model_dump()
+    cache_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def load_prompt(prompt_path: Path) -> tuple[str, str, str]:
@@ -104,6 +126,19 @@ def run_triage(query: str, provider_name: str | None = None, prompt_path: Path =
         )
         raise err
 
+    key = _cache_key(prompt_version, clean_query)
+    cached = _read_cache(key)
+    if cached is not None:
+        log_metric(
+            result=None,
+            prompt_version=prompt_version,
+            query=clean_query,
+            request_id=request_id,
+            status="cache_hit",
+            guardrail=input_guard.model_dump(),
+        )
+        return cached
+
     user_prompt = user_template.format(query=clean_query)
     primary = (provider_name or os.getenv("LLM_PROVIDER", "groq")).strip().lower()
     fallback = "gemini" if primary == "groq" else "groq"
@@ -142,6 +177,7 @@ def run_triage(query: str, provider_name: str | None = None, prompt_path: Path =
 
     final_guard = output_guard if output_guard.action != "allow" else input_guard
     final_status = "flagged" if final_guard.action == "flag" else "ok"
+    _write_cache(key, parsed)
     log_metric(
         result=result,
         prompt_version=prompt_version,

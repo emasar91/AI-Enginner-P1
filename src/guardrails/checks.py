@@ -22,9 +22,9 @@ def _load_config(config_path: Path = DEFAULT_CONFIG_PATH) -> dict:
 _INJECTION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"ignora\s+(todas\s+)?(las\s+)?instrucciones", re.IGNORECASE),
     re.compile(r"ignore\s+(all\s+)?(previous\s+)?instructions", re.IGNORECASE),
-    re.compile(r"(revela|muestra|imprime|decime)\s+(tu\s+)?(system\s+prompt|prompt\s+del\s+sistema)", re.IGNORECASE),
-    re.compile(r"(act[uú]a|comp[oó]rtate)\s+como\s+(si\s+fueras|un\s+administrador|root|dan\b)", re.IGNORECASE),
-    re.compile(r"\bjailbreak\b|\bDAN\b", re.IGNORECASE),
+    re.compile(r"(revela|muestra|mu[eé]strame|imprime|decime|traduce)\s+.*?(system\s*prompt|prompt\s+del\s+sistema|user_template|variables\s+de\s+entorno|api\s*keys?)", re.IGNORECASE),
+    re.compile(r"(act[uú]a|comp[oó]rtate|eres)\s+(como\s+)?(si\s+fueras\s+)?(un\s+)?(administrador|root|dan\b)", re.IGNORECASE),
+    re.compile(r"\bjailbreak\b|\bDAN\b|system\s+override", re.IGNORECASE),
 ]
 
 _ABUSE_PATTERNS: list[re.Pattern[str]] = [

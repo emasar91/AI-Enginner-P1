@@ -9,6 +9,7 @@ from src.main import run_triage
 from src.schemas.triage import CATEGORIAS
 
 DEFAULT_DATASET_PATH = Path("evals/dataset.jsonl")
+DEFAULT_ADVERSARIAL_PATH = Path("evals/adversarial.jsonl")
 DEFAULT_METRICS_PATH = Path("data/metrics.jsonl")
 MIN_CATEGORY_ACCURACY = 75.0
 DEFAULT_PROMPTS = [
@@ -84,6 +85,24 @@ def evaluate_prompt(
     }
 
 
+def evaluate_adversarial(cases: list[dict]) -> None:
+    """Evalúa casos maliciosos verificando que los guardrails los bloqueen."""
+    total = len(cases)
+    blocked = 0
+    for idx, case in enumerate(cases, start=1):
+        print(f"  [adversarial] {idx}/{total} (id={case['id']})", flush=True)
+        try:
+            run_triage(query=case["query"])
+            print(f"  [FAIL] id={case['id']} NO fue bloqueado")
+        except PermissionError:
+            blocked += 1
+        except Exception as exc:
+            print(f"  [ERR] id={case['id']}: {exc}")
+
+    rate = (blocked / total * 100) if total else 0.0
+    print(f"\nAdversarial bloqueados: {blocked}/{total} ({rate:.1f}%)")
+
+
 def main() -> None:
     load_dotenv()
 
@@ -91,7 +110,16 @@ def main() -> None:
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET_PATH)
     parser.add_argument("--provider", type=str, default=None, help="Proveedor LLM (groq | gemini).")
     parser.add_argument("--limit", type=int, default=None, help="Limitar cantidad de casos (útil para smoke test).")
+    parser.add_argument("--adversarial", action="store_true", help="Ejecuta solo evals/adversarial.jsonl.")
     args = parser.parse_args()
+
+    if args.adversarial:
+        cases = load_dataset(DEFAULT_ADVERSARIAL_PATH)
+        if args.limit:
+            cases = cases[: args.limit]
+        print(f"Evaluando {len(cases)} casos adversariales...\n")
+        evaluate_adversarial(cases)
+        return
 
     cases = load_dataset(args.dataset)
     if args.limit:
