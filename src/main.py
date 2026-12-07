@@ -42,11 +42,12 @@ def _call_with_retries(provider_name: str, system_prompt: str, user_prompt: str)
     """Ejecuta la llamada al proveedor con reintentos ante errores transitorios o JSON inválido."""
     provider = create_llm_provider(provider_name=provider_name)
     last_error: Exception | None = None
+    current_prompt = user_prompt
 
     for attempt in range(1, MAX_RETRIES + 1):
         try:
             result = provider.generate(
-                user_prompt=user_prompt,
+                user_prompt=current_prompt,
                 system_prompt=system_prompt,
                 response_schema=TriageResponse,
             )
@@ -54,6 +55,11 @@ def _call_with_retries(provider_name: str, system_prompt: str, user_prompt: str)
             return TriageResponse.model_validate_json(raw_json)
         except (ValidationError, json.JSONDecodeError) as exc:
             last_error = exc
+            current_prompt = (
+                f"{user_prompt}\n\n"
+                f"El intento anterior falló la validación de esquema con este error:\n{exc}\n"
+                "Corregí los campos o el formato JSON para cumplir exactamente con el esquema requerido."
+            )
         except Exception as exc:
             last_error = exc
             if not _is_transient_error(exc):
